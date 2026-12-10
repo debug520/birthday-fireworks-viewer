@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0d080e">
+  <meta name="description" content="王茗慧，24 岁生日快乐。">
+  <title>生日惊喜</title>
+  <link rel="icon" href="data:,">
+  <link rel="preload" href="./assets/cover.webp" as="image" fetchpriority="high">
+  <link rel="stylesheet" href="./style.css?v=7">
+  <script src="./app.js?v=4" defer></script>
+  <script src="./gallery.mjs?v=static1" type="module"></script>
+</head>
+<body>
+  <main class="screen" aria-label="生日惊喜">
+    <video id="film" preload="auto" playsinline webkit-playsinline disablepictureinpicture disableremoteplayback aria-hidden="true"></video>
+    <canvas id="held-frame" width="952" height="448" aria-hidden="true" hidden></canvas>
+    <img id="cover" src="./assets/cover.webp" width="952" height="448" fetchpriority="high" alt="Happy Birthday。王茗慧，24 岁生日快乐。">
+    <button class="start" id="start" type="button" aria-label="打开生日惊喜"></button>
+    <p class="sr-only" id="status" role="status"></p>
+  </main>
+  <video class="gesture-input" id="gesture-input" muted playsinline aria-hidden="true"></video>
+  <dialog class="photo-viewer" id="photo-viewer" aria-label="生日相册">
+    <figure>
+      <img id="photo" alt="" hidden>
+      <figcaption id="photo-caption" aria-live="polite"></figcaption>
+    </figure>
+  </dialog>
+</body>
+</html>
