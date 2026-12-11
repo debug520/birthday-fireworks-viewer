@@ -8,15 +8,19 @@
   <title>生日惊喜</title>
   <link rel="icon" href="data:,">
   <link rel="preload" href="./assets/cover.webp" as="image" fetchpriority="high">
-  <link rel="stylesheet" href="./style.css?v=7">
-  <script src="./app.js?v=4" defer></script>
-  <script src="./gallery.mjs?v=static1" type="module"></script>
+  <link rel="stylesheet" href="./style.css?v=8">
+  <script src="./app.js?v=5" defer></script>
+  <script src="./gallery.mjs?v=static2" type="module"></script>
 </head>
 <body>
   <main class="screen" aria-label="生日惊喜">
     <video id="film" preload="auto" playsinline webkit-playsinline disablepictureinpicture disableremoteplayback aria-hidden="true"></video>
     <canvas id="held-frame" width="952" height="448" aria-hidden="true" hidden></canvas>
     <img id="cover" src="./assets/cover.webp" width="952" height="448" fetchpriority="high" alt="Happy Birthday。王茗慧，24 岁生日快乐。">
+    <div class="ending" id="ending" hidden>
+      <img id="ending-image" src="./assets/finish.webp" width="952" height="448" fetchpriority="low" alt="金色生日蛋糕和写给王茗慧的生日祝福">
+      <span class="cake-light" id="cake-light" aria-hidden="true"></span>
+    </div>
     <button class="start" id="start" type="button" aria-label="打开生日惊喜"></button>
     <p class="sr-only" id="status" role="status"></p>
   </main>

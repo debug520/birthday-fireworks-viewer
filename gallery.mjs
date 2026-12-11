@@ -1,4 +1,5 @@
-const film = document.getElementById("film");
+const ending = document.getElementById("ending");
+const cakeLight = document.getElementById("cake-light");
 const camera = document.getElementById("gesture-input");
 const viewer = document.getElementById("photo-viewer");
 const image = document.getElementById("photo");
@@ -9,10 +10,12 @@ let cameraSession;
 let permissionRequested = false;
 let permissionGranted = false;
 let photoRequest = 0;
+let opening = false;
 
 function displayPhoto() {
   const photo = photos[index];
   image.hidden = !photo;
+  viewer.classList.toggle("has-photo", Boolean(photo));
   if (!photo) {
     image.removeAttribute("src");
     caption.textContent = "相册还没有照片。";
@@ -24,6 +27,18 @@ function displayPhoto() {
 }
 
 async function openPhotos() {
+  if (opening || document.hidden) return;
+  opening = true;
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches && cakeLight.animate) {
+    const animation = cakeLight.animate([
+      { opacity: 0, transform: "scale(0.94)" },
+      { opacity: 1, transform: "scale(1.05)", offset: 0.55 },
+      { opacity: 0, transform: "scale(1.12)" },
+    ], { duration: 360, easing: "ease-out" });
+    await animation.finished.catch(() => {});
+  }
+  opening = false;
+  if (document.hidden) return;
   const request = ++photoRequest;
   viewer.showModal();
   if (photos.length) displayPhoto();
@@ -108,11 +123,14 @@ async function startCamera() {
   }
 }
 
-viewer.addEventListener("close", () => { photoRequest++; });
-if (film.ended) startCamera();
-else film.addEventListener("ended", startCamera, { once: true });
+viewer.addEventListener("close", () => {
+  photoRequest++;
+  viewer.classList.remove("has-photo");
+});
+if (!ending.hidden) startCamera();
+else ending.addEventListener("birthday:ending", startCamera, { once: true });
 document.addEventListener("visibilitychange", () => {
   if (document.hidden && cameraSession?.stream) stopCamera();
-  else if (!document.hidden && film.ended) startCamera();
+  else if (!document.hidden && !ending.hidden) startCamera();
 });
 window.addEventListener("pagehide", stopCamera);

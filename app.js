@@ -6,6 +6,8 @@
   const cover = document.querySelector("#cover");
   const start = document.querySelector("#start");
   const status = document.querySelector("#status");
+  const ending = document.querySelector("#ending");
+  const endingImage = document.querySelector("#ending-image");
   const connection = navigator.connection;
   const network = connection?.effectiveType ?? "";
   const delayPreload = connection?.saveData || /2g$/.test(network);
@@ -112,10 +114,18 @@
   });
   film.addEventListener("waiting", scheduleFallback);
   film.addEventListener("error", () => { if (attempt) recover(attempt); });
-  film.addEventListener("ended", () => {
+  film.addEventListener("ended", async () => {
     cancelFallback();
     cancelFrame();
     attempt = undefined;
+    try {
+      await endingImage.decode();
+    } catch {
+      if (!endingImage.naturalWidth) return;
+    }
+    ending.hidden = false;
+    film.hidden = true;
+    ending.dispatchEvent(new Event("birthday:ending"));
   });
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) cancelFallback();

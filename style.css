@@ -28,6 +28,24 @@ body {
   pointer-events: none;
 }
 
+.ending {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.cake-light {
+  position: absolute;
+  left: 27%;
+  top: 25%;
+  width: 31%;
+  height: 68%;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(ellipse at center, #ffd07d73, #ffbe5838 37%, transparent 70%);
+  mix-blend-mode: screen;
+}
+
 .start {
   position: absolute;
   inset: 0;
@@ -83,9 +101,12 @@ body {
   max-height: none;
   padding: 0;
   border: 0;
-  background: #0d080e;
+  background: transparent;
   color: #f3e4cd;
 }
+
+.photo-viewer.has-photo { background: #0d080e; }
+.photo-viewer::backdrop { background: transparent; }
 
 .photo-viewer figure {
   box-sizing: border-box;
@@ -111,4 +132,7 @@ body {
   font: 0.9rem/1.4 system-ui, sans-serif;
 }
 
-.photo-viewer img[hidden] + figcaption { grid-row: 1; }
+.photo-viewer img[hidden] + figcaption {
+  grid-row: 2;
+  text-shadow: 0 1px 5px #0d080e, 0 0 12px #0d080e;
+}
