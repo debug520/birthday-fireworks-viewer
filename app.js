@@ -16,6 +16,8 @@
   let fallbackTimer;
   let frameRequest;
   const hasVideoFrameCallback = typeof film.requestVideoFrameCallback === "function";
+  // Both video versions start showing dark frames at about 30.83 seconds.
+  const endingTime = 30.52;
 
   function loadVideo() {
     const source = light ? "./assets/birthday-lite.mp4?v=4" : "./assets/birthday.mp4?v=4";
@@ -101,6 +103,19 @@
     film.play().catch(() => recover(current));
   }
 
+  function holdEnding() {
+    if (!ending.hidden) return;
+    if (!endingImage.complete || !endingImage.naturalWidth) {
+      if (film.readyState < HTMLMediaElement.HAVE_CURRENT_DATA || film.currentTime > 30.8) return;
+      const context = heldFrame.getContext("2d");
+      if (!context) return;
+      context.drawImage(film, 0, 0, heldFrame.width, heldFrame.height);
+      heldFrame.hidden = false;
+      endingImage.hidden = true;
+    }
+    ending.hidden = false;
+  }
+
   start.addEventListener("click", () => {
     if (attempt) return;
     start.disabled = true;
@@ -114,17 +129,25 @@
   });
   film.addEventListener("waiting", scheduleFallback);
   film.addEventListener("error", () => { if (attempt) recover(attempt); });
+  film.addEventListener("timeupdate", () => {
+    if (!film.seeking && film.currentTime >= endingTime) holdEnding();
+  });
   film.addEventListener("ended", async () => {
     cancelFallback();
     cancelFrame();
     attempt = undefined;
-    try {
-      await endingImage.decode();
-    } catch {
-      if (!endingImage.naturalWidth) return;
+    if (ending.hidden || endingImage.hidden) {
+      try {
+        await endingImage.decode();
+        endingImage.hidden = false;
+        heldFrame.hidden = true;
+      } catch {
+        // Keep the captured cake frame if the still image could not be loaded.
+      }
     }
-    ending.hidden = false;
-    film.hidden = true;
+    holdEnding();
+    if (!ending.hidden) film.hidden = true;
+    ending.dataset.ready = "true";
     ending.dispatchEvent(new Event("birthday:ending"));
   });
   document.addEventListener("visibilitychange", () => {

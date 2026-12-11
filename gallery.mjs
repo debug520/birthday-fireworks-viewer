@@ -127,10 +127,10 @@ viewer.addEventListener("close", () => {
   photoRequest++;
   viewer.classList.remove("has-photo");
 });
-if (!ending.hidden) startCamera();
+if (ending.dataset.ready === "true") startCamera();
 else ending.addEventListener("birthday:ending", startCamera, { once: true });
 document.addEventListener("visibilitychange", () => {
   if (document.hidden && cameraSession?.stream) stopCamera();
-  else if (!document.hidden && !ending.hidden) startCamera();
+  else if (!document.hidden && ending.dataset.ready === "true") startCamera();
 });
 window.addEventListener("pagehide", stopCamera);
