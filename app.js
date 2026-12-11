@@ -15,6 +15,8 @@
   let attempt;
   let fallbackTimer;
   let frameRequest;
+  let endingTimer;
+  let finishing = false;
   const hasVideoFrameCallback = typeof film.requestVideoFrameCallback === "function";
   // Both video versions start showing dark frames at about 30.83 seconds.
   const endingTime = 30.52;
@@ -116,6 +118,29 @@
     ending.hidden = false;
   }
 
+  async function finishEnding() {
+    if (finishing) return;
+    finishing = true;
+    window.clearTimeout(endingTimer);
+    cancelFallback();
+    cancelFrame();
+    attempt = undefined;
+    if (!film.paused) film.pause();
+    if (ending.hidden || endingImage.hidden) {
+      try {
+        await endingImage.decode();
+        endingImage.hidden = false;
+        heldFrame.hidden = true;
+      } catch {
+        // Keep the captured cake frame if the still image could not be loaded.
+      }
+    }
+    holdEnding();
+    if (!ending.hidden) film.hidden = true;
+    ending.dataset.ready = "true";
+    ending.dispatchEvent(new Event("birthday:ending"));
+  }
+
   start.addEventListener("click", () => {
     if (attempt) return;
     start.disabled = true;
@@ -130,26 +155,13 @@
   film.addEventListener("waiting", scheduleFallback);
   film.addEventListener("error", () => { if (attempt) recover(attempt); });
   film.addEventListener("timeupdate", () => {
-    if (!film.seeking && film.currentTime >= endingTime) holdEnding();
-  });
-  film.addEventListener("ended", async () => {
-    cancelFallback();
-    cancelFrame();
-    attempt = undefined;
-    if (ending.hidden || endingImage.hidden) {
-      try {
-        await endingImage.decode();
-        endingImage.hidden = false;
-        heldFrame.hidden = true;
-      } catch {
-        // Keep the captured cake frame if the still image could not be loaded.
-      }
-    }
+    if (film.seeking || film.currentTime < endingTime || finishing) return;
     holdEnding();
-    if (!ending.hidden) film.hidden = true;
-    ending.dataset.ready = "true";
-    ending.dispatchEvent(new Event("birthday:ending"));
+    if (ending.hidden || endingTimer !== undefined) return;
+    // Some browsers suspend the video when the ending image covers it.
+    endingTimer = window.setTimeout(finishEnding, 1000);
   });
+  film.addEventListener("ended", finishEnding);
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) cancelFallback();
     else if (!cover.hidden || film.readyState < HTMLMediaElement.HAVE_FUTURE_DATA) scheduleFallback();
