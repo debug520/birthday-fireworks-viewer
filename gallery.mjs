@@ -44,7 +44,7 @@ async function openPhotos() {
   if (photos.length) displayPhoto();
   else caption.textContent = "正在打开相册…";
   try {
-    const response = await fetch(new URL("./assets/photos.json", import.meta.url), { cache: "no-store" });
+    const response = await fetch("/api/photos", { cache: "no-store", credentials: "omit" });
     if (!response.ok) throw new Error();
     const contents = await response.json();
     if (request !== photoRequest || !viewer.open) return;
