@@ -3,8 +3,10 @@
 
   const film = document.querySelector("#film");
   const heldFrame = document.querySelector("#held-frame");
-  const cover = document.querySelector("#cover");
+  const cover = document.querySelector("#invitation");
   const start = document.querySelector("#start");
+  const resume = document.querySelector("#resume");
+  const replay = document.querySelector("#replay");
   const status = document.querySelector("#status");
   const ending = document.querySelector("#ending");
   const endingImage = document.querySelector("#ending-image");
@@ -20,6 +22,69 @@
   const hasVideoFrameCallback = typeof film.requestVideoFrameCallback === "function";
   // Both video versions start showing dark frames at about 30.83 seconds.
   const endingTime = 30.52;
+
+  // Draw the decorative sky once at display size. Video playback needs no animation loop.
+  function paintSky() {
+    if (cover.hidden) return;
+    const sky = document.querySelector("#sparks");
+    const context = sky.getContext("2d");
+    if (!context) return;
+    const w = sky.clientWidth;
+    const h = sky.clientHeight;
+    const ratio = Math.min(window.devicePixelRatio || 1, 2);
+    sky.width = Math.round(w * ratio);
+    sky.height = Math.round(h * ratio);
+    context.scale(ratio, ratio);
+    let seed = 24;
+    function random() {
+      seed = seed * 16807 % 2147483647;
+      return seed / 2147483647;
+    }
+    function dot(x, y, radius, alpha) {
+      context.globalAlpha = alpha;
+      context.beginPath();
+      context.arc(x, y, radius, 0, Math.PI * 2);
+      context.fill();
+    }
+    function burst(x, y, size, intensity) {
+      const glow = context.createRadialGradient(x, y, 0, x, y, size);
+      glow.addColorStop(0, "#ffca8070");
+      glow.addColorStop(.13, "#ffab5433");
+      glow.addColorStop(1, "#e0794900");
+      context.fillStyle = glow;
+      dot(x, y, size, intensity);
+      for (let ray = 0; ray < 110; ray++) {
+        const angle = (ray + random()) * Math.PI * 2 / 110;
+        const length = size * (.34 + .66 * random());
+        const dx = Math.cos(angle) * length;
+        const dy = Math.sin(angle) * length;
+        const strength = intensity * (.18 + .82 * random());
+        context.fillStyle = ray % 3 ? "#ffd593" : "#fff1db";
+        for (let t = random() * .4; t < 1; t += .012 + random() * .03) {
+          const fall = size * .18 * t * t;
+          dot(x + dx * t, y + dy * t + fall, .28 + .62 * random(), strength * t);
+        }
+        dot(x + dx, y + dy + size * .18, .55 + .78 * random(), strength);
+      }
+    }
+    context.fillStyle = "#ffe6c1";
+    const stars = Math.min(520, w * h / 2200);
+    for (let i = 0; i < stars; i++) {
+      dot(w * random(), h * random(), .3 + 1.1 * random(), .2 + .66 * random());
+    }
+    if (w < h) {
+      const size = Math.min(w * .32, h * .16);
+      burst(.18 * w, .16 * h, size, .92);
+      burst(.88 * w, .81 * h, size * .82, .72);
+      burst(.85 * w, .1 * h, size * .47, .64);
+    } else {
+      const size = Math.min(w * .17, h * .27);
+      burst(.15 * w, .28 * h, size, .88);
+      burst(.87 * w, .51 * h, size * .86, .78);
+      burst(.78 * w, .14 * h, size * .46, .62);
+      burst(.24 * w, .81 * h, size * .53, .54);
+    }
+  }
 
   function loadVideo() {
     const source = light ? "./assets/birthday-lite.mp4?v=4" : "./assets/birthday.mp4?v=4";
@@ -52,6 +117,7 @@
       cancelFallback();
       heldFrame.hidden = true;
       cover.hidden = true;
+      resume.hidden = true;
       start.hidden = true;
       status.textContent = "";
     };
@@ -60,40 +126,56 @@
       : window.requestAnimationFrame(reveal);
   }
 
+  function captureFrame() {
+    if (film.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) return false;
+    const context = heldFrame.getContext("2d");
+    if (!context) return false;
+    try {
+      context.drawImage(film, 0, 0, heldFrame.width, heldFrame.height);
+      heldFrame.hidden = false;
+      return true;
+    } catch {
+      // Some mobile browsers discard the decoded frame during a source change.
+      return false;
+    }
+  }
+
   function recover(current) {
     if (attempt !== current) return;
     cancelFallback();
     cancelFrame();
+    resume.hidden = true;
     if (!light) {
       const from = cover.hidden ? film.currentTime : 0;
-      if (from > 0 && !film.error && film.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) {
-        const context = heldFrame.getContext("2d");
-        if (context) {
-          context.drawImage(film, 0, 0, heldFrame.width, heldFrame.height);
-          heldFrame.hidden = false;
-        }
-      }
+      if (from > 0 && !film.error) captureFrame();
       light = true;
+      status.textContent = "正在切换到流畅画质…";
       play(from);
       return;
     }
     attempt = undefined;
     film.pause();
+    film.removeAttribute("src");
+    film.load();
     heldFrame.hidden = true;
     cover.hidden = false;
+    paintSky();
     start.hidden = false;
     start.disabled = false;
-    status.textContent = "视频暂时无法播放。可以重新点击封面。";
+    start.querySelector("span").textContent = "重新播放";
+    status.textContent = "视频暂时无法播放，请重试。";
   }
 
   function scheduleFallback() {
-    if (!attempt || light || document.hidden || fallbackTimer !== undefined) return;
+    if (!attempt || document.hidden || fallbackTimer !== undefined) return;
     const current = attempt;
+    const startTime = film.currentTime;
     fallbackTimer = window.setTimeout(() => {
       fallbackTimer = undefined;
       if (document.hidden || attempt !== current) return;
-      if (!cover.hidden || film.readyState < HTMLMediaElement.HAVE_FUTURE_DATA) recover(current);
-    }, 3400);
+      if (!cover.hidden || !heldFrame.hidden || film.currentTime <= startTime + 0.05 ||
+          film.readyState < HTMLMediaElement.HAVE_FUTURE_DATA) recover(current);
+    }, light ? 18000 : 3400);
   }
 
   function play(from) {
@@ -102,58 +184,111 @@
     loadVideo();
     if (from > 0 || film.currentTime > 0) film.currentTime = from;
     scheduleFallback();
-    film.play().catch(() => recover(current));
+    film.play().catch(error => {
+      if (attempt !== current) return;
+      if (error.name === "NotAllowedError" || (error.name === "AbortError" && film.paused)) {
+        offerResume();
+      } else {
+        recover(current);
+      }
+    });
+  }
+
+  function offerResume() {
+    if (!attempt || finishing || film.ended || !film.paused || !ending.hidden) return;
+    cancelFallback();
+    cancelFrame();
+    status.textContent = "";
+    if (cover.hidden) {
+      resume.hidden = false;
+    } else {
+      start.disabled = false;
+      start.querySelector("span").textContent = "继续播放";
+    }
+  }
+
+  function showEndingImage() {
+    if (!endingImage.complete || !endingImage.naturalWidth) return false;
+    endingImage.hidden = false;
+    ending.hidden = false;
+    heldFrame.hidden = true;
+    cover.hidden = true;
+    return true;
   }
 
   function holdEnding() {
-    if (!ending.hidden) return;
-    if (!endingImage.complete || !endingImage.naturalWidth) {
-      if (film.readyState < HTMLMediaElement.HAVE_CURRENT_DATA || film.currentTime > 30.8) return;
-      const context = heldFrame.getContext("2d");
-      if (!context) return;
-      context.drawImage(film, 0, 0, heldFrame.width, heldFrame.height);
-      heldFrame.hidden = false;
+    if (!ending.hidden || showEndingImage()) return;
+    if (film.currentTime <= 30.8 && captureFrame()) {
       endingImage.hidden = true;
+      ending.hidden = false;
     }
-    ending.hidden = false;
   }
 
-  async function finishEnding() {
+  function finishEnding() {
     if (finishing) return;
     finishing = true;
     window.clearTimeout(endingTimer);
+    endingTimer = undefined;
     cancelFallback();
     cancelFrame();
     attempt = undefined;
     if (!film.paused) film.pause();
-    if (ending.hidden || endingImage.hidden) {
-      try {
-        await endingImage.decode();
-        endingImage.hidden = false;
-        heldFrame.hidden = true;
-      } catch {
-        // Keep the captured cake frame if the still image could not be loaded.
-      }
-    }
     holdEnding();
-    if (!ending.hidden) film.hidden = true;
+    if (ending.hidden) {
+      // Keep a usable background even if the still and the last cake frame were missed.
+      endingImage.hidden = true;
+      ending.hidden = false;
+      cover.hidden = !heldFrame.hidden;
+    }
+    film.hidden = true;
+    resume.hidden = true;
+    start.hidden = true;
+    status.textContent = "";
     ending.dataset.ready = "true";
     ending.dispatchEvent(new Event("birthday:ending"));
   }
 
-  start.addEventListener("click", () => {
-    if (attempt) return;
+  endingImage.addEventListener("load", () => {
+    if (!ending.hidden) showEndingImage();
+  });
+
+  function begin() {
+    if (attempt && !film.paused) return;
     start.disabled = true;
-    status.textContent = "正在打开生日惊喜。";
-    play(0);
+    resume.hidden = true;
+    status.textContent = "正在打开生日惊喜…";
+    play(attempt ? film.currentTime : 0);
+  }
+
+  start.addEventListener("click", begin);
+  cover.addEventListener("click", event => {
+    if (!event.target.closest("button") && !start.disabled) begin();
+  });
+  resume.addEventListener("click", begin);
+  replay.addEventListener("click", () => {
+    if (!finishing) return;
+    finishing = false;
+    delete ending.dataset.ready;
+    ending.dispatchEvent(new Event("birthday:replay"));
+    ending.hidden = true;
+    film.hidden = false;
+    heldFrame.hidden = true;
+    cover.hidden = true;
+    begin();
   });
 
   film.addEventListener("playing", () => {
-    if (cover.hidden && heldFrame.hidden) cancelFallback();
+    resume.hidden = true;
+    if (cover.hidden && heldFrame.hidden) {
+      cancelFallback();
+      status.textContent = "";
+    }
     showPlayback();
   });
+  film.addEventListener("pause", offerResume);
   film.addEventListener("waiting", scheduleFallback);
-  film.addEventListener("error", () => { if (attempt) recover(attempt); });
+  film.addEventListener("stalled", scheduleFallback);
+  film.addEventListener("error", () => { if (attempt && film.error) recover(attempt); });
   film.addEventListener("timeupdate", () => {
     if (film.seeking || film.currentTime < endingTime || finishing) return;
     holdEnding();
@@ -164,8 +299,11 @@
   film.addEventListener("ended", finishEnding);
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) cancelFallback();
-    else if (!cover.hidden || film.readyState < HTMLMediaElement.HAVE_FUTURE_DATA) scheduleFallback();
+    else if (film.paused) offerResume();
+    else if (!cover.hidden || !heldFrame.hidden || film.readyState < HTMLMediaElement.HAVE_FUTURE_DATA) scheduleFallback();
   });
 
+  paintSky();
+  window.addEventListener("resize", paintSky);
   if (!delayPreload) loadVideo();
 })();

@@ -1,23 +1,106 @@
-html {
+:root {
   color-scheme: dark;
-  background: #0d080e;
+  --ink: #f6eada;
+  --muted: #c7b8af;
+  --gold: #eed0a1;
+  --line: rgba(240, 202, 153, .24);
+  color: var(--ink);
+  background: #100b11;
+  font: 16px/1.5 system-ui, "PingFang SC", "Microsoft YaHei", sans-serif;
 }
 
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
 body {
   margin: 0;
   min-height: 100vh;
-  min-height: 100dvh;
+  min-height: 100svh;
   display: grid;
   place-items: center;
+  padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
+    max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  background: radial-gradient(ellipse at 50% 38%, #33202c, #1a0e19 48%, #0e0811 85%);
 }
 
+button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
+button:focus-visible { outline: 2px solid #ffe0a7; outline-offset: 3px; }
+.celebration { position: relative; min-width: 0; width: 100%; text-align: center; }
+.invitation {
+  position: relative;
+  display: grid;
+  place-items: center;
+  z-index: 1;
+  cursor: pointer;
+}
+#sparks {
+  position: fixed;
+  inset: 0;
+  width: 100%; height: 100%;
+  pointer-events: none;
+}
+.greeting { position: relative; width: min(100%, 82svh, 670px); }
+.lettering {
+  position: relative;
+  aspect-ratio: 2.46;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(transparent, #000 15%, #000 92%, transparent);
+  mask-image: linear-gradient(transparent, #000 15%, #000 92%, transparent);
+}
+.lettering img {
+  display: block;
+  position: absolute;
+  width: 172%; height: auto;
+  left: -36%; top: -13%;
+  -webkit-mask-image: linear-gradient(to right, transparent 21%, black 28%, black 70%, transparent 79%);
+  mask-image: linear-gradient(to right, transparent 21%, black 28%, black 70%, transparent 79%);
+}
+.greeting h1 {
+  font: normal clamp(1.75rem, 4.6svh, 2.6rem)/1.35 Georgia, "Songti SC", SimSun, serif;
+  margin: clamp(8px, 2svh, 20px) 0 0;
+  letter-spacing: .08em;
+}
+.greeting i { font-size: .68em; color: var(--gold); letter-spacing: 0; }
+.greeting p {
+  display: flex; align-items: center; justify-content: center; gap: 14px;
+  color: #edcfae; margin: 14px 0 clamp(30px, 6svh, 62px);
+  font-size: clamp(.875rem, 2svh, 1.06rem); letter-spacing: .22em;
+}
+.greeting p::before, .greeting p::after {
+  content: ""; width: 34px; height: 1px;
+  background: linear-gradient(to right, transparent, #c59269);
+}
+.greeting p::after { transform: rotate(180deg); }
+.start {
+  min-height: 50px; min-width: 192px; padding: 0 24px;
+  border: 1px solid #f6d6ab; border-radius: 999px;
+  background: linear-gradient(120deg, #f7dbba, #e6b881);
+  color: #372017; font-size: 1rem; letter-spacing: .12em;
+  box-shadow: 0 0 36px #e6995c26, inset 0 1px 1px #fff6;
+}
+.start span::before { content: "✦"; margin-right: 10px; font-size: .87em; }
+.start:disabled { cursor: wait; }
+.start:enabled:hover { filter: brightness(1.08); }
+.resume { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); }
+.invitation:not([hidden]) + .screen {
+  position: absolute;
+  top: 50%; left: 50%; transform: translate(-50%, -50%);
+  opacity: 0;
+  pointer-events: none;
+}
 .screen {
   position: relative;
-  width: min(100vw, calc(100vh * 17 / 8));
-  width: min(100vw, calc(100dvh * 17 / 8));
+  isolation: isolate;
+  margin: 0 auto;
+  width: min(100%, 1120px, calc((100svh - 28px) * 17 / 8));
   aspect-ratio: 17 / 8;
+  overflow: hidden;
+  border-radius: 14px;
+  background: #110b11;
+  box-shadow: 0 0 0 1px var(--line), 0 24px 85px #08040880;
 }
-
+.celebration:has(#ending[data-ready]) .screen {
+  max-width: calc((100svh - 145px) * 17 / 8);
+}
 .screen img, .screen video, .screen canvas {
   position: absolute;
   inset: 0;
@@ -27,112 +110,114 @@ body {
   object-fit: contain;
   pointer-events: none;
 }
-
-.ending {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-}
-
+.ending { position: absolute; inset: 0; overflow: hidden; }
 .cake-light {
   position: absolute;
-  left: 27%;
-  top: 25%;
-  width: 31%;
-  height: 68%;
+  left: 27%; top: 25%; width: 31%; height: 68%;
   pointer-events: none;
   opacity: 0;
-  background: radial-gradient(ellipse at center, #ffd07d73, #ffbe5838 37%, transparent 70%);
+  background: radial-gradient(ellipse, #ffd07d73, #ffbe5838 37%, transparent 70%);
   mix-blend-mode: screen;
 }
-
-.start {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  border: 0;
-  padding: 0;
-  background: transparent;
-  cursor: pointer;
-  touch-action: manipulation;
-  -webkit-tap-highlight-color: transparent;
+.play-status, .gesture-status {
+  margin: 12px auto 0;
+  max-width: 38em;
+  font-size: .875rem;
+  color: var(--muted);
 }
-
-.start:disabled { cursor: wait; }
-.start:focus-visible { outline: none; }
-.start:focus-visible::after {
-  content: "";
-  position: absolute;
-  left: 50%;
-  top: 85.5%;
-  width: max(48px, 16.8%);
-  height: max(22px, 7.3%);
-  transform: translate(-50%, -50%);
+.play-status:empty, .gesture-status:empty { margin: 0; }
+#finale-actions { margin: 22px auto 0; }
+.birthday-note { display: none; }
+.action-row, .album-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+.action, .round {
+  border: 1px solid var(--line);
+  background: #251c23;
   border-radius: 999px;
-  outline: 2px solid #ffe5bc;
-  outline-offset: 3px;
+  min-height: 44px;
 }
-
-[hidden] { display: none !important; }
-.sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: -1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
+.action { padding: 8px 22px; font-weight: 550; }
+.action.primary { color: #34231b; background: var(--gold); border-color: var(--gold); }
+.action[aria-pressed="true"] { border-color: var(--gold); }
+button:disabled { cursor: default; }
+.round:disabled { opacity: .32; }
+@media (hover: hover) {
+  .action:hover, .round:hover:enabled { filter: brightness(1.16); }
 }
-
-.gesture-input {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 2px;
-  height: 2px;
-  opacity: 0;
-  pointer-events: none;
-}
+.gesture-input { position: fixed; top: 0; left: 0; width: 2px; height: 2px; opacity: 0; pointer-events: none; }
 
 .photo-viewer {
-  width: 100%;
-  height: 100%;
-  max-width: none;
-  max-height: none;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: #f3e4cd;
+  position: fixed;
+  inset: 0;
+  width: 100%; height: 100%;
+  max-width: none; max-height: none;
+  margin: 0; padding: 0; border: 0;
+  background: #140f15;
+  color: var(--ink);
 }
-
-.photo-viewer.has-photo { background: #0d080e; }
-.photo-viewer::backdrop { background: transparent; }
-
-.photo-viewer figure {
-  box-sizing: border-box;
-  margin: 0;
-  width: 100%;
-  height: 100%;
-  padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
-    max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+.photo-viewer::backdrop { background: #100c10; }
+.album-layout {
   display: grid;
-  align-items: center;
-  grid-template-rows: minmax(0, 1fr) auto;
-  gap: 8px;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  max-width: 1400px; height: 100%; margin: 0 auto;
+  padding: max(14px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right))
+    max(14px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left));
 }
-
-.photo-viewer img {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
+.album-header { display: flex; align-items: center; justify-content: space-between; padding-bottom: 12px; }
+.album-header h1 { margin: 0; font: 500 1.25rem/1.3 Georgia, "Songti SC", SimSun, serif; letter-spacing: .1em; }
+.round { display: grid; place-items: center; width: 44px; padding: 0; position: relative; }
+.close::before, .close::after { content: ""; position: absolute; width: 16px; height: 1.5px; background: currentColor; transform: rotate(45deg); }
+.close::after { transform: rotate(-45deg); }
+.previous::after, .next::after {
+  content: ""; width: 10px; height: 10px;
+  border: solid currentColor; border-width: 1.5px 1.5px 0 0;
 }
-
-.photo-viewer figcaption {
-  text-align: center;
-  font: 0.9rem/1.4 system-ui, sans-serif;
+.previous::after { transform: translateX(2px) rotate(-135deg); }
+.next::after { transform: translateX(-2px) rotate(45deg); }
+.photo-stage {
+  position: relative; display: grid; place-items: center; min-height: 0;
+  overflow: hidden; background: #100c10; border-radius: 12px; border: 1px solid #30252b;
+  touch-action: pan-y pinch-zoom;
 }
+.photo-stage img { position: absolute; width: 100%; height: 100%; object-fit: contain; }
+.album-message { text-align: center; padding: 0 18px; color: var(--muted); }
+.album-nav { padding-top: 12px; }
+#photo-position { min-width: 4em; text-align: center; font-variant-numeric: tabular-nums; }
+.album-nav:has(#photo-position:empty) { visibility: hidden; }
 
-.photo-viewer img[hidden] + figcaption {
-  grid-row: 2;
-  text-shadow: 0 1px 5px #0d080e, 0 0 12px #0d080e;
+@media (max-width: 640px) and (orientation: portrait) {
+  body { padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right)); }
+  .action-row { gap: 8px; }
+  .action-row .action { font-size: .875rem; padding: 8px clamp(8px, 3vw, 16px); }
+  .celebration:has(#ending[data-ready]) .screen { max-width: 410px; }
+  .screen:has(#ending[data-ready] #ending-image:not([hidden])) { aspect-ratio: 1.22; }
+  .ending[data-ready] #ending-image:not([hidden]) {
+    width: 242%; height: auto; max-width: none;
+    left: -49.5%; top: auto; bottom: -6%;
+  }
+  .ending[data-ready] .cake-light { left: 13%; top: 4%; width: 72%; height: 95%; }
+  #finale-actions { max-width: 410px; margin-top: 20px; }
+  .birthday-note {
+    display: block; margin: 0 auto 22px; width: fit-content;
+    text-align: left; font-family: Georgia, "Songti SC", SimSun, serif;
+  }
+  .birthday-note p { margin: 0; line-height: 1.9; }
+  .birthday-note .salutation { margin-bottom: 7px; color: var(--gold); font-size: 1.15rem; }
+  .birthday-note .signature { text-align: right; color: var(--muted); font-size: .85rem; margin-top: 4px; }
+}
+@media (max-height: 460px) and (orientation: landscape) {
+  .greeting { width: min(68svh, 94vw); }
+  .greeting h1 { margin: 4px auto; font-size: 1.4rem; }
+  .greeting p { margin: 5px auto 16px; }
+  .start { min-height: 44px; min-width: 166px; font-size: .9rem; }
+  #finale-actions { margin-top: 8px; }
+  .celebration:has(#ending[data-ready]) .screen { max-width: calc((100svh - 107px) * 17 / 8); }
+  .album-layout { padding-top: max(6px, env(safe-area-inset-top)); padding-bottom: max(6px, env(safe-area-inset-bottom)); }
+  .album-header { padding-bottom: 4px; }
+  .album-nav { padding-top: 4px; }
 }

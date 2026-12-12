@@ -5,31 +5,70 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0d080e">
   <meta name="description" content="王茗慧，24 岁生日快乐。">
-  <title>生日惊喜</title>
+  <title>王茗慧，24 岁生日快乐</title>
   <link rel="icon" href="data:,">
   <link rel="preload" href="./assets/cover.webp" as="image" fetchpriority="high">
-  <link rel="stylesheet" href="./style.css?v=8">
-  <script src="./app.js?v=7" defer></script>
-  <script src="./gallery.mjs?v=static4" type="module"></script>
+  <link rel="stylesheet" href="./style.css?v=9">
+  <script src="./app.js?v=8" defer></script>
+  <script src="./gallery.mjs?v=5" type="module"></script>
 </head>
 <body>
-  <main class="screen" aria-label="生日惊喜">
-    <video id="film" preload="auto" playsinline webkit-playsinline disablepictureinpicture disableremoteplayback aria-hidden="true"></video>
-    <canvas id="held-frame" width="952" height="448" aria-hidden="true" hidden></canvas>
-    <img id="cover" src="./assets/cover.webp" width="952" height="448" fetchpriority="high" alt="Happy Birthday。王茗慧，24 岁生日快乐。">
-    <div class="ending" id="ending" hidden>
-      <img id="ending-image" src="./assets/finish.webp" width="952" height="448" fetchpriority="low" alt="金色生日蛋糕和写给王茗慧的生日祝福">
-      <span class="cake-light" id="cake-light" aria-hidden="true"></span>
+  <main class="celebration" aria-label="生日惊喜">
+    <div class="invitation" id="invitation">
+      <canvas id="sparks" aria-hidden="true"></canvas>
+      <div class="greeting">
+        <div class="lettering">
+          <img src="./assets/cover.webp" width="952" height="448" fetchpriority="high" alt="Happy Birthday">
+        </div>
+        <h1><i lang="en">to</i> 王茗慧</h1>
+        <p>24 岁生日快乐</p>
+        <button class="start" id="start" type="button"><span>打开生日惊喜</span></button>
+      </div>
     </div>
-    <button class="start" id="start" type="button" aria-label="打开生日惊喜"></button>
-    <p class="sr-only" id="status" role="status"></p>
+    <div class="screen">
+      <video id="film" preload="metadata" playsinline webkit-playsinline disablepictureinpicture disableremoteplayback aria-hidden="true"></video>
+      <canvas id="held-frame" width="952" height="448" aria-hidden="true" hidden></canvas>
+      <div class="ending" id="ending" hidden>
+        <img id="ending-image" src="./assets/finish.webp" width="952" height="448" fetchpriority="low" alt="金色的 24 岁生日蛋糕。亲爱的王茗慧，生日快乐！愿新的一岁，眼里有光，心中有爱。所有美好，都如约而至。爱你的我">
+        <span class="cake-light" id="cake-light" aria-hidden="true"></span>
+      </div>
+      <button class="action resume" id="resume" type="button" hidden>继续播放</button>
+    </div>
+    <p class="play-status" id="status" role="status"></p>
+    <section id="finale-actions" aria-label="生日相册与手势" hidden>
+      <div class="birthday-note" aria-hidden="true">
+        <p class="salutation">亲爱的王茗慧</p>
+        <p>生日快乐！<br>愿新的一岁，眼里有光，心中有爱。<br>所有美好，都如约而至。</p>
+        <p class="signature">爱你的我</p>
+      </div>
+      <div class="action-row">
+        <button id="open-album" class="action primary" type="button">打开生日相册</button>
+        <button id="toggle-camera" class="action" type="button" aria-pressed="false" aria-describedby="gesture-status"><span data-label>开启手势</span></button>
+        <button id="replay" class="action" type="button">再看一次</button>
+      </div>
+      <p class="gesture-status" id="gesture-status" role="status"></p>
+    </section>
   </main>
   <video class="gesture-input" id="gesture-input" muted playsinline aria-hidden="true"></video>
   <dialog class="photo-viewer" id="photo-viewer" aria-label="生日相册">
-    <figure>
-      <img id="photo" alt="" hidden>
-      <figcaption id="photo-caption" aria-live="polite"></figcaption>
-    </figure>
+    <div class="album-layout">
+      <header class="album-header">
+        <h1>生日相册</h1>
+        <button id="close-album" type="button" class="round close" aria-label="关闭相册" autofocus></button>
+      </header>
+      <div class="photo-stage">
+        <img id="photo" alt="" draggable="false" hidden>
+        <div class="album-message">
+          <p id="photo-caption" role="status"></p>
+          <button id="retry-photo" type="button" class="action" hidden>重新加载</button>
+        </div>
+      </div>
+      <nav class="album-nav" aria-label="照片翻页">
+        <button id="previous-photo" type="button" class="round previous" aria-label="上一张照片" disabled></button>
+        <span id="photo-position" aria-live="polite"></span>
+        <button id="next-photo" type="button" class="round next" aria-label="下一张照片" disabled></button>
+      </nav>
+    </div>
   </dialog>
 </body>
 </html>
