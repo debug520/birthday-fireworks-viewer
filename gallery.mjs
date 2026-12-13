@@ -3,8 +3,6 @@ const cakeLight = document.getElementById("cake-light");
 const camera = document.getElementById("gesture-input");
 const finaleActions = document.getElementById("finale-actions");
 const openAlbum = document.getElementById("open-album");
-const cameraButton = document.getElementById("toggle-camera");
-const gestureStatus = document.getElementById("gesture-status");
 const viewer = document.getElementById("photo-viewer");
 const image = document.getElementById("photo");
 const caption = document.getElementById("photo-caption");
@@ -19,6 +17,7 @@ let index = 0;
 let albumRequest;
 let opening = false;
 let cameraSession;
+let cameraDenied = false;
 
 function showCaption(message) {
   caption.textContent = message;
@@ -114,7 +113,7 @@ async function openPhotos(animateCake = false) {
     ], { duration: 360, easing: "ease-out" }).finished.catch(() => {});
   }
   opening = false;
-  if (document.hidden) return;
+  if (document.hidden || viewer.open || ending.dataset.ready !== "true") return;
   viewer.showModal();
   loadAlbum();
 }
@@ -167,26 +166,19 @@ function useGesture(action) {
   else if (action === "left" || action === "right") movePhoto(action === "left" ? 1 : -1);
 }
 
-function setCameraState(label, pressed, message) {
-  cameraButton.querySelector("[data-label]").textContent = label;
-  cameraButton.setAttribute("aria-pressed", String(pressed));
-  gestureStatus.textContent = message;
-}
-
-function stopCamera(message = "") {
+function stopCamera() {
   const current = cameraSession;
   cameraSession = undefined;
   current?.tracker?.stop();
   current?.stream?.getTracks().forEach((track) => track.stop());
   camera.srcObject = null;
-  setCameraState("开启手势", false, message);
 }
 
 async function startCamera() {
-  if (document.hidden || ending.dataset.ready !== "true") return;
+  if (cameraSession || cameraDenied || document.hidden || ending.dataset.ready !== "true" ||
+      !navigator.mediaDevices?.getUserMedia) return;
   const current = {};
   cameraSession = current;
-  setCameraState("取消开启", false, "请允许使用摄像头以开启手势。");
   try {
     const stream = await navigator.mediaDevices.getUserMedia({
       video: { facingMode: "user", width: { ideal: 480 }, height: { ideal: 360 }, frameRate: { ideal: 15, max: 24 } },
@@ -197,42 +189,38 @@ async function startCamera() {
       return;
     }
     current.stream = stream;
+    if (document.hidden) {
+      stopCamera();
+      return;
+    }
     for (const track of stream.getVideoTracks()) {
       track.addEventListener("ended", () => {
-        if (cameraSession === current) stopCamera("摄像头已断开。");
+        if (cameraSession === current) stopCamera();
       }, { once: true });
     }
     camera.srcObject = stream;
-    gestureStatus.textContent = "正在准备手势识别…";
     const [{ trackHand }] = await Promise.all([import("./hand-gestures.mjs?v=2"), camera.play()]);
     if (cameraSession !== current) return;
     const tracker = await trackHand(camera, {
       onAction: (action) => { if (cameraSession === current) useGesture(action); },
-      onError: () => { if (cameraSession === current) stopCamera("手势识别已中断，可重新开启。"); },
+      onError: () => { if (cameraSession === current) stopCamera(); },
     });
     if (cameraSession !== current) {
       tracker.stop();
       return;
     }
     current.tracker = tracker;
-    setCameraState("关闭手势", true, "张掌打开相册，左右挥手翻页，捏合关闭。");
   } catch (error) {
     if (cameraSession === current) {
-      stopCamera(error.name === "NotAllowedError"
-        ? "摄像头权限未开启，仍可点按查看相册。"
-        : "暂时无法开启手势，仍可点按查看相册。");
+      cameraDenied = error.name === "NotAllowedError";
+      stopCamera();
     }
   }
 }
 
-cameraButton.addEventListener("click", () => {
-  if (cameraSession) stopCamera();
-  else startCamera();
-});
-
 function showFinaleActions() {
   finaleActions.hidden = false;
-  cameraButton.hidden = !navigator.mediaDevices?.getUserMedia;
+  startCamera();
 }
 if (ending.dataset.ready === "true") showFinaleActions();
 ending.addEventListener("birthday:ending", showFinaleActions);
@@ -241,8 +229,9 @@ ending.addEventListener("birthday:replay", () => {
   finaleActions.hidden = true;
 });
 
-function releaseCamera() {
-  if (cameraSession) stopCamera("手势已暂停，可重新开启。");
-}
-document.addEventListener("visibilitychange", () => { if (document.hidden) releaseCamera(); });
-window.addEventListener("pagehide", releaseCamera);
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) startCamera();
+  else if (cameraSession?.stream) stopCamera();
+});
+window.addEventListener("pagehide", stopCamera);
+window.addEventListener("pageshow", startCamera);

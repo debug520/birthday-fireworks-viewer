@@ -8,9 +8,9 @@
   <title>王茗慧，24 岁生日快乐</title>
   <link rel="icon" href="data:,">
   <link rel="preload" href="./assets/cover.webp" as="image" fetchpriority="high">
-  <link rel="stylesheet" href="./style.css?v=9">
+  <link rel="stylesheet" href="./style.css?v=10">
   <script src="./app.js?v=8" defer></script>
-  <script src="./gallery.mjs?v=5" type="module"></script>
+  <script src="./gallery.mjs?v=6" type="module"></script>
 </head>
 <body>
   <main class="celebration" aria-label="生日惊喜">
@@ -35,7 +35,7 @@
       <button class="action resume" id="resume" type="button" hidden>继续播放</button>
     </div>
     <p class="play-status" id="status" role="status"></p>
-    <section id="finale-actions" aria-label="生日相册与手势" hidden>
+    <section id="finale-actions" aria-label="生日相册与重播" hidden>
       <div class="birthday-note" aria-hidden="true">
         <p class="salutation">亲爱的王茗慧</p>
         <p>生日快乐！<br>愿新的一岁，眼里有光，心中有爱。<br>所有美好，都如约而至。</p>
@@ -43,10 +43,8 @@
       </div>
       <div class="action-row">
         <button id="open-album" class="action primary" type="button">打开生日相册</button>
-        <button id="toggle-camera" class="action" type="button" aria-pressed="false" aria-describedby="gesture-status"><span data-label>开启手势</span></button>
         <button id="replay" class="action" type="button">再看一次</button>
       </div>
-      <p class="gesture-status" id="gesture-status" role="status"></p>
     </section>
   </main>
   <video class="gesture-input" id="gesture-input" muted playsinline aria-hidden="true"></video>

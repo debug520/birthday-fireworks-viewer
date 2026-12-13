@@ -119,13 +119,13 @@ button:focus-visible { outline: 2px solid #ffe0a7; outline-offset: 3px; }
   background: radial-gradient(ellipse, #ffd07d73, #ffbe5838 37%, transparent 70%);
   mix-blend-mode: screen;
 }
-.play-status, .gesture-status {
+.play-status {
   margin: 12px auto 0;
   max-width: 38em;
   font-size: .875rem;
   color: var(--muted);
 }
-.play-status:empty, .gesture-status:empty { margin: 0; }
+.play-status:empty { margin: 0; }
 #finale-actions { margin: 22px auto 0; }
 .birthday-note { display: none; }
 .action-row, .album-nav {
@@ -143,7 +143,6 @@ button:focus-visible { outline: 2px solid #ffe0a7; outline-offset: 3px; }
 }
 .action { padding: 8px 22px; font-weight: 550; }
 .action.primary { color: #34231b; background: var(--gold); border-color: var(--gold); }
-.action[aria-pressed="true"] { border-color: var(--gold); }
 button:disabled { cursor: default; }
 .round:disabled { opacity: .32; }
 @media (hover: hover) {
@@ -220,4 +219,16 @@ button:disabled { cursor: default; }
   .album-layout { padding-top: max(6px, env(safe-area-inset-top)); padding-bottom: max(6px, env(safe-area-inset-bottom)); }
   .album-header { padding-bottom: 4px; }
   .album-nav { padding-top: 4px; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ending[data-ready] .cake-light {
+    animation: candlelight 3.2s ease-in-out infinite alternate;
+  }
+  @keyframes candlelight {
+    from { opacity: .12; }
+    45% { opacity: .32; }
+    65% { opacity: .24; }
+    to { opacity: .42; }
+  }
 }
