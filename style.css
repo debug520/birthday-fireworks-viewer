@@ -128,14 +128,14 @@ button:focus-visible { outline: 2px solid #ffe0a7; outline-offset: 3px; }
 .play-status:empty { margin: 0; }
 #finale-actions { margin: 22px auto 0; }
 .birthday-note { display: none; }
-.action-row, .album-nav {
+.action-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
   gap: 12px;
 }
-.action, .round {
+.action {
   border: 1px solid var(--line);
   background: #251c23;
   border-radius: 999px;
@@ -144,50 +144,49 @@ button:focus-visible { outline: 2px solid #ffe0a7; outline-offset: 3px; }
 .action { padding: 8px 22px; font-weight: 550; }
 .action.primary { color: #34231b; background: var(--gold); border-color: var(--gold); }
 button:disabled { cursor: default; }
-.round:disabled { opacity: .32; }
 @media (hover: hover) {
-  .action:hover, .round:hover:enabled { filter: brightness(1.16); }
+  .action:hover { filter: brightness(1.16); }
 }
 .gesture-input { position: fixed; top: 0; left: 0; width: 2px; height: 2px; opacity: 0; pointer-events: none; }
 
-.photo-viewer {
-  position: fixed;
-  inset: 0;
-  width: 100%; height: 100%;
-  max-width: none; max-height: none;
-  margin: 0; padding: 0; border: 0;
-  background: #140f15;
-  color: var(--ink);
+.ending[data-ready] { touch-action: pan-y; }
+.cake-inlay {
+  position: absolute;
+  left: 30.6%; top: 65.6%; width: 23.7%; height: 20.6%;
+  border-radius: 8% 8% 50% 50% / 12% 12% 36% 36%;
+  overflow: hidden;
+  mask-image: linear-gradient(90deg,transparent,#000 17% 83%,transparent);
+  pointer-events: none;
 }
-.photo-viewer::backdrop { background: #100c10; }
-.album-layout {
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
-  max-width: 1400px; height: 100%; margin: 0 auto;
-  padding: max(14px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right))
-    max(14px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left));
+.cake-inlay img {
+  object-fit: contain;
+  opacity: 0;
+  transition: opacity .55s;
+  mask-image: linear-gradient(transparent,#000 9% 91%,transparent);
+  filter: sepia(.13) brightness(1.08);
 }
-.album-header { display: flex; align-items: center; justify-content: space-between; padding-bottom: 12px; }
-.album-header h1 { margin: 0; font: 500 1.25rem/1.3 Georgia, "Songti SC", SimSun, serif; letter-spacing: .1em; }
-.round { display: grid; place-items: center; width: 44px; padding: 0; position: relative; }
-.close::before, .close::after { content: ""; position: absolute; width: 16px; height: 1.5px; background: currentColor; transform: rotate(45deg); }
-.close::after { transform: rotate(-45deg); }
-.previous::after, .next::after {
-  content: ""; width: 10px; height: 10px;
-  border: solid currentColor; border-width: 1.5px 1.5px 0 0;
+.cake-inlay img.lit { opacity: .98; }
+@media (prefers-reduced-motion: no-preference) {
+  .ending[data-ready] .cake-light::before,
+  .ending[data-ready] .cake-light::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle,#ffefc9 0 1px,transparent 2px) 0 0 / 29% 31%;
+    mask-image: radial-gradient(ellipse,#000 20%,transparent 73%);
+    animation: drift 4.7s linear infinite;
+  }
+  .ending[data-ready] .cake-light::after {
+    background-size: 21% 39%;
+    animation-duration: 6.1s;
+    animation-delay: -3s;
+  }
+  @keyframes drift {
+    from { transform: translateY(15%); opacity: 0; }
+    40%,65% { opacity: 1; }
+    to { transform: translateY(-19%); opacity: 0; }
+  }
 }
-.previous::after { transform: translateX(2px) rotate(-135deg); }
-.next::after { transform: translateX(-2px) rotate(45deg); }
-.photo-stage {
-  position: relative; display: grid; place-items: center; min-height: 0;
-  overflow: hidden; background: #100c10; border-radius: 12px; border: 1px solid #30252b;
-  touch-action: pan-y pinch-zoom;
-}
-.photo-stage img { position: absolute; width: 100%; height: 100%; object-fit: contain; }
-.album-message { text-align: center; padding: 0 18px; color: var(--muted); }
-.album-nav { padding-top: 12px; }
-#photo-position { min-width: 4em; text-align: center; font-variant-numeric: tabular-nums; }
-.album-nav:has(#photo-position:empty) { visibility: hidden; }
 
 @media (max-width: 640px) and (orientation: portrait) {
   body { padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right)); }
@@ -198,6 +197,9 @@ button:disabled { cursor: default; }
   .ending[data-ready] #ending-image:not([hidden]) {
     width: 242%; height: auto; max-width: none;
     left: -49.5%; top: auto; bottom: -6%;
+  }
+  .ending[data-ready]:has(#ending-image:not([hidden])) .cake-inlay {
+    left: 24.55%; top: 58.2%; width: 57.35%; height: 28.62%;
   }
   .ending[data-ready] .cake-light { left: 13%; top: 4%; width: 72%; height: 95%; }
   #finale-actions { max-width: 410px; margin-top: 20px; }
@@ -216,9 +218,6 @@ button:disabled { cursor: default; }
   .start { min-height: 44px; min-width: 166px; font-size: .9rem; }
   #finale-actions { margin-top: 8px; }
   .celebration:has(#ending[data-ready]) .screen { max-width: calc((100svh - 107px) * 17 / 8); }
-  .album-layout { padding-top: max(6px, env(safe-area-inset-top)); padding-bottom: max(6px, env(safe-area-inset-bottom)); }
-  .album-header { padding-bottom: 4px; }
-  .album-nav { padding-top: 4px; }
 }
 
 @media (prefers-reduced-motion: no-preference) {

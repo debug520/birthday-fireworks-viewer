@@ -1,170 +1,78 @@
 const ending = document.getElementById("ending");
-const cakeLight = document.getElementById("cake-light");
 const camera = document.getElementById("gesture-input");
 const finaleActions = document.getElementById("finale-actions");
-const openAlbum = document.getElementById("open-album");
-const viewer = document.getElementById("photo-viewer");
-const image = document.getElementById("photo");
-const caption = document.getElementById("photo-caption");
-const position = document.getElementById("photo-position");
-const previous = document.getElementById("previous-photo");
-const next = document.getElementById("next-photo");
-const retry = document.getElementById("retry-photo");
-const stage = viewer.querySelector(".photo-stage");
-
-let photos = [];
-let index = 0;
-let albumRequest;
-let opening = false;
+const inlay = ending.querySelector(".cake-inlay");
 let cameraSession;
 let cameraDenied = false;
+let photos = [];
+let index = -1;
+let generation = 0;
+let pending, fade, refresh;
+let touch;
 
-function showCaption(message) {
-  caption.textContent = message;
-  caption.hidden = !message;
+function clearPhoto() {
+  generation++;
+  clearTimeout(fade);
+  inlay.querySelectorAll("img").forEach(img => {
+    img.classList.remove("lit");
+    setTimeout(() => img.remove(), 600);
+  });
 }
 
-function syncNavigation() {
-  previous.disabled = index === 0;
-  next.disabled = index + 1 >= photos.length;
-  position.textContent = photos.length ? `${index + 1} / ${photos.length}` : "";
+async function loadPhotos() {
+  if (pending) return pending;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 10000);
+  pending = fetch("/api/photos", {cache:"no-store", credentials:"omit", signal:controller.signal})
+    .then(response => response.ok ? response.json() : null)
+    .then(items => {
+      if (!Array.isArray(items)) return;
+      const current = photos[index];
+      photos = items.map(item => item?.src).filter(src => /^\/photos\/[a-f0-9]{64}\.jpg$/.test(src));
+      index = photos.indexOf(current);
+    })
+    .catch(() => {}) // Keep the cake running during network interruptions.
+    .finally(() => { clearTimeout(timer); pending = null; });
+  return pending;
 }
 
-function displayPhoto() {
-  const photo = photos[index];
-  syncNavigation();
-  image.hidden = true;
-  retry.hidden = true;
-  viewer.classList.remove("has-photo");
-  if (photo) {
-    image.alt = photo.alt || `生日相册，第 ${index + 1} 张照片`;
-    showCaption("正在载入照片…");
-    image.src = photo.src;
-  } else {
-    image.removeAttribute("src");
-    image.alt = "";
-    showCaption("相册还没有照片。");
-  }
+async function useGesture(action) {
+  if (action === "pinch") return clearPhoto();
+  if (ending.dataset.ready !== "true" || !["left","right"].includes(action)) return;
+  const ticket = ++generation;
+  if (!photos.length) await loadPhotos();
+  if (ticket !== generation || !photos.length) return;
+  const n = photos.length;
+  index = ((index < 0 && action === "right" ? 0 : index) + (action === "left" ? 1 : -1) + n) % n;
+  const img = new Image();
+  img.alt = "";
+  img.src = photos[index];
+  try { await img.decode(); } catch { return; }
+  if (ticket !== generation) return;
+  clearPhoto();
+  inlay.append(img);
+  img.getBoundingClientRect();
+  img.classList.add("lit");
+  fade = setTimeout(() => {
+    img.classList.remove("lit");
+    setTimeout(() => img.remove(), 600);
+  }, 4500);
 }
 
-image.addEventListener("load", () => {
-  if (!viewer.open || !image.naturalWidth) return;
-  image.hidden = false;
-  viewer.classList.add("has-photo");
-  showCaption("");
+ending.addEventListener("pointerdown", e => {
+  touch = {x:e.clientX, y:e.clientY, id:e.pointerId};
 });
-
-image.addEventListener("error", () => {
-  if (!viewer.open || !image.hasAttribute("src")) return;
-  image.hidden = true;
-  showCaption("这张照片暂时无法显示。");
-  retry.hidden = false;
+ending.addEventListener("pointercancel", () => { touch = null; });
+ending.addEventListener("pointerup", e => {
+  if (touch?.id !== e.pointerId) return;
+  const dx = e.clientX - touch.x;
+  if (Math.abs(dx) > Math.max(28, Math.abs(e.clientY - touch.y))) useGesture(dx < 0 ? "left" : "right");
+  touch = null;
 });
-
-async function loadAlbum() {
-  albumRequest?.abort();
-  const request = new AbortController();
-  albumRequest = request;
-  const timer = setTimeout(() => request.abort(), 15000);
-  if (photos.length) {
-    if (image.hidden) displayPhoto();
-    else showCaption("");
-  } else {
-    position.textContent = "";
-    previous.disabled = next.disabled = true;
-    retry.hidden = image.hidden = true;
-    showCaption("正在读取相册…");
-  }
-  try {
-    const response = await fetch("/api/photos", {
-      cache: "no-store", credentials: "omit", signal: request.signal,
-    });
-    if (!response.ok) throw new Error();
-    const contents = await response.json();
-    if (!Array.isArray(contents)) throw new Error();
-    if (albumRequest !== request || !viewer.open) return;
-    const lastSource = photos[index]?.src;
-    photos = contents.filter((photo) => typeof photo?.src === "string" && photo.src.trim());
-    index = Math.max(0, photos.findIndex((photo) => photo.src === lastSource));
-    if (!image.hidden && lastSource && photos[index]?.src === lastSource) {
-      syncNavigation();
-    } else {
-      displayPhoto();
-    }
-  } catch {
-    if (albumRequest === request && viewer.open && !photos.length) {
-      showCaption("暂时无法读取相册。");
-      retry.hidden = false;
-    }
-  } finally {
-    clearTimeout(timer);
-    if (albumRequest === request) albumRequest = undefined;
-  }
-}
-
-async function openPhotos(animateCake = false) {
-  if (opening || viewer.open || document.hidden || ending.dataset.ready !== "true") return;
-  opening = true;
-  if (animateCake && !matchMedia("(prefers-reduced-motion: reduce)").matches && cakeLight.animate) {
-    await cakeLight.animate([
-      { opacity: 0, transform: "scale(0.94)" },
-      { opacity: 1, transform: "scale(1.05)", offset: 0.55 },
-      { opacity: 0, transform: "scale(1.12)" },
-    ], { duration: 360, easing: "ease-out" }).finished.catch(() => {});
-  }
-  opening = false;
-  if (document.hidden || viewer.open || ending.dataset.ready !== "true") return;
-  viewer.showModal();
-  loadAlbum();
-}
-
-function movePhoto(step) {
-  const target = index + step;
-  if (target < 0 || target >= photos.length) return;
-  index = target;
-  displayPhoto();
-}
-
-openAlbum.addEventListener("click", () => openPhotos());
-document.getElementById("close-album").addEventListener("click", () => viewer.close());
-previous.addEventListener("click", () => movePhoto(-1));
-next.addEventListener("click", () => movePhoto(1));
-retry.addEventListener("click", () => photos.length ? displayPhoto() : loadAlbum());
-viewer.addEventListener("keydown", (event) => {
-  if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-  if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
-  event.preventDefault();
-  movePhoto(event.key === "ArrowLeft" ? -1 : 1);
+document.addEventListener("keydown", e => {
+  if (e.key === "ArrowLeft") useGesture("left");
+  if (e.key === "ArrowRight") useGesture("right");
 });
-
-let touchStart;
-stage.addEventListener("touchstart", (event) => {
-  touchStart = event.touches.length === 1 ? event.touches[0] : undefined;
-}, { passive: true });
-stage.addEventListener("touchcancel", () => { touchStart = undefined; });
-stage.addEventListener("touchend", (event) => {
-  const start = touchStart;
-  touchStart = undefined;
-  if (!start || event.touches.length || !event.changedTouches.length) return;
-  const end = event.changedTouches[0];
-  const dx = end.clientX - start.clientX;
-  const dy = end.clientY - start.clientY;
-  if (Math.abs(dx) >= 48 && Math.abs(dx) > Math.abs(dy) * 1.5) movePhoto(dx < 0 ? 1 : -1);
-}, { passive: true });
-
-viewer.addEventListener("close", () => {
-  albumRequest?.abort();
-  albumRequest = undefined;
-  touchStart = undefined;
-  openAlbum.focus({ preventScroll: true });
-});
-
-function useGesture(action) {
-  if (!viewer.open) {
-    if (action === "palm") openPhotos(true);
-  } else if (action === "pinch") viewer.close();
-  else if (action === "left" || action === "right") movePhoto(action === "left" ? 1 : -1);
-}
 
 function stopCamera() {
   const current = cameraSession;
@@ -220,12 +128,17 @@ async function startCamera() {
 
 function showFinaleActions() {
   finaleActions.hidden = false;
+  loadPhotos();
+  refresh = setInterval(() => { if (!document.hidden) loadPhotos(); }, 60000);
   startCamera();
 }
 if (ending.dataset.ready === "true") showFinaleActions();
 ending.addEventListener("birthday:ending", showFinaleActions);
 ending.addEventListener("birthday:replay", () => {
   stopCamera();
+  clearInterval(refresh);
+  clearPhoto();
+  index = -1;
   finaleActions.hidden = true;
 });
 
