@@ -8,9 +8,21 @@ let photos = [];
 let index = -1;
 let generation = 0;
 let pending, fade, refresh;
-let touch;
+let touch, visible;
+let scale = 1;
+
+function keepVisible() {
+  clearTimeout(fade);
+  fade = setTimeout(() => {
+    const img = visible;
+    visible = undefined;
+    img?.classList.remove("lit");
+    setTimeout(() => img?.remove(), 600);
+  }, 4500);
+}
 
 function clearPhoto() {
+  visible = undefined;
   generation++;
   clearTimeout(fade);
   inlay.querySelectorAll("img").forEach(img => {
@@ -37,13 +49,23 @@ async function loadPhotos() {
 }
 
 async function useGesture(action) {
-  if (action === "pinch") return clearPhoto();
-  if (ending.dataset.ready !== "true" || !["left","right"].includes(action)) return;
+  if (ending.dataset.ready !== "true") return;
+  if (action === "fist") return clearPhoto();
+  if (typeof action?.zoom === "number") {
+    if (!visible) return;
+    scale = Math.max(.65, Math.min(2.2, scale + action.zoom));
+    visible.style.scale = String(scale);
+    keepVisible();
+    return;
+  }
+  if (action === "palm" && visible) return keepVisible();
+  if (!["left","right","palm"].includes(action)) return;
   const ticket = ++generation;
   if (!photos.length) await loadPhotos();
   if (ticket !== generation || !photos.length) return;
   const n = photos.length;
-  index = ((index < 0 && action === "right" ? 0 : index) + (action === "left" ? 1 : -1) + n) % n;
+  if (action === "palm") index = Math.max(0,index);
+  else index = ((index < 0 && action === "right" ? 0 : index) + (action === "left" ? 1 : -1) + n) % n;
   const img = new Image();
   img.alt = "";
   img.src = photos[index];
@@ -55,10 +77,9 @@ async function useGesture(action) {
   inlay.append(img);
   img.getBoundingClientRect();
   img.classList.add("lit");
-  fade = setTimeout(() => {
-    img.classList.remove("lit");
-    setTimeout(() => img.remove(), 600);
-  }, 4500);
+  visible = img;
+  scale = 1;
+  keepVisible();
 }
 
 ending.addEventListener("pointerdown", e => {
@@ -109,7 +130,7 @@ async function startCamera() {
       }, { once: true });
     }
     camera.srcObject = stream;
-    const [{ trackHand }] = await Promise.all([import("./hand-gestures.mjs?v=2"), camera.play()]);
+    const [{ trackHand }] = await Promise.all([import("./hand-gestures.mjs?v=3"), camera.play()]);
     if (cameraSession !== current) return;
     const tracker = await trackHand(camera, {
       onAction: (action) => { if (cameraSession === current) useGesture(action); },

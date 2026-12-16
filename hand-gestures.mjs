@@ -2,65 +2,56 @@ const fingerJoints = [[6, 8], [10, 12], [14, 16], [18, 20]];
 const visionFolder = new URL("./assets/hand/", import.meta.url);
 
 export function createGestureReader() {
-  let lastVisible = -Infinity;
-  let palmSince;
-  let palmSent = false;
-  let pinchSince;
-  let pinchSent = false;
-  let readyAt = 0;
-  let motion = [];
-
-  return (points, time, aspect) => {
-    if (!points) {
-      if (time - lastVisible > 230) {
-        palmSent = pinchSent = false;
-        palmSince = pinchSince = undefined;
-        motion = [];
-      }
-      return;
-    }
-    lastVisible = time;
-    const distance = (a, b) => Math.hypot((points[a].x - points[b].x) * aspect, points[a].y - points[b].y);
-    const hand = Math.max(distance(0, 9), distance(5, 17), 0.025);
-    const gap = distance(4, 8) / hand;
-    if (gap < 0.31) {
-      pinchSince ??= time;
-      if (!pinchSent && time - pinchSince >= 135 && time >= readyAt) {
-        pinchSent = true;
-        readyAt = time + 410;
-        motion = [];
-        return "pinch";
-      }
-    } else {
-      if (gap > 0.43) pinchSent = false;
-      pinchSince = undefined;
-    }
-
-    const open = gap > 0.5 && fingerJoints.every(([joint, tip]) => distance(0, tip) > distance(0, joint) + hand * 0.13);
-    if (!open) {
-      palmSince = undefined;
-      palmSent = false;
+  let pose, since, sent, readyAt = 0, motion = [], lastGap, lastSeen;
+  return (points, time, aspect = 1) => {
+    if (!points || time - lastSeen > 280) {
+      pose = lastGap = undefined;
       motion = [];
+      if (!points) return;
+    }
+    lastSeen = time;
+    const distance = (a,b) => Math.hypot((points[a].x-points[b].x)*aspect, points[a].y-points[b].y);
+    const unit = Math.max(distance(0,9),distance(5,17),.025);
+    const gap = distance(4,8)/unit;
+    const reach = fingerJoints.map(([joint,tip]) => (distance(0,tip)-distance(0,joint))/unit);
+    const open = reach.every(d => d > .13) && gap > .48;
+    const fist = reach.every(d => d < .04) && distance(0,8) < 1.28*unit;
+    const zoom = !fist && !open && (gap < .38 || (reach[0] > .06 && reach.slice(1).filter(d => d < .1).length >= 2) || (pose === "zoom" && gap < .6));
+    const next = open ? "palm" : fist ? "fist" : zoom ? "zoom" : "idle";
+    if (next !== pose) {
+      pose = next;
+      since = time;
+      sent = false;
+      motion = [];
+      lastGap = gap;
+    }
+    if (pose === "zoom") {
+      const delta = gap - lastGap;
+      if (time-since >= 75 && Math.abs(delta) > .055) {
+        lastGap = gap;
+        return { zoom: delta };
+      }
       return;
     }
-    palmSince ??= time;
-
-    const x = 1 - (points[0].x + points[9].x) / 2;
-    const y = (points[0].y + points[9].y) / 2;
-    motion = motion.filter((point) => time - point.time <= 580);
-    const from = motion.find((point) => time - point.time >= 160);
-    motion.push({ x, y, time });
+    if (pose === "fist" && !sent && time-since >= 180) {
+      sent = true;
+      return "fist";
+    }
+    if (!open) return;
+    const x = 1-(points[0].x+points[9].x)/2;
+    const y = (points[0].y+points[9].y)/2;
+    motion = motion.filter(p => time-p.time <= 570);
+    const from = motion.find(p => time-p.time >= 145);
+    motion.push({x,y,time});
     if (time < readyAt) return;
-    if (from && Math.abs(x - from.x) > 0.19 && Math.abs(y - from.y) < 0.13) {
-      readyAt = time + 610;
+    if (from && Math.abs(x-from.x) > .18 && Math.abs(y-from.y) < .15) {
+      readyAt = time+570;
       motion = [];
-      palmSince = time;
+      sent = true;
       return x < from.x ? "left" : "right";
     }
-    if (!palmSent && time - palmSince >= 470) {
-      palmSent = true;
-      readyAt = time + 480;
-      motion = [];
+    if (!sent && time-since >= 360) {
+      sent = true;
       return "palm";
     }
   };

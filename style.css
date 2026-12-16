@@ -164,7 +164,7 @@ button:disabled { cursor: default; }
   object-position: center 38%;
   opacity: 0;
   transform: scale(.94);
-  transition: opacity .55s, transform .8s ease-out;
+  transition: opacity .55s, transform .8s ease-out, scale .12s linear;
   filter: sepia(.14) brightness(1.08);
   mask-image: linear-gradient(transparent,#000 10%,#000 90%,transparent);
 }
