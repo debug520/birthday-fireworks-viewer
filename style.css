@@ -149,44 +149,37 @@ button:disabled { cursor: default; }
 }
 .gesture-input { position: fixed; top: 0; left: 0; width: 2px; height: 2px; opacity: 0; pointer-events: none; }
 
-.ending[data-ready] { touch-action: pan-y; }
+.ending[data-ready] { touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+.cake-loop { opacity: 0; }
+.cake-light { z-index: 3; }
 .cake-inlay {
-  position: absolute;
-  left: 30.6%; top: 65.6%; width: 23.7%; height: 20.6%;
-  border-radius: 8% 8% 50% 50% / 12% 12% 36% 36%;
+  z-index: 2; position: absolute; pointer-events: none;
+  left: 30.5%; top: 47.6%; width: 23.8%; height: 38.6%;
   overflow: hidden;
-  mask-image: linear-gradient(90deg,transparent,#000 17% 83%,transparent);
-  pointer-events: none;
+  clip-path: polygon(15% 0, 85% 0, 85% 38%,100% 35%,100% 82%,95% 90%,80% 97%,50% 100%,20% 97%,5% 90%,0 82%,0 35%,15% 38%);
+  mask-image: radial-gradient(ellipse 56% 62%,#000 52%,#000c 76%,transparent 100%);
 }
 .cake-inlay img {
-  object-fit: contain;
+  object-fit: cover;
+  object-position: center 38%;
   opacity: 0;
-  transition: opacity .55s;
-  mask-image: linear-gradient(transparent,#000 9% 91%,transparent);
-  filter: sepia(.13) brightness(1.08);
+  transform: scale(.94);
+  transition: opacity .55s, transform .8s ease-out;
+  filter: sepia(.14) brightness(1.08);
+  mask-image: linear-gradient(transparent,#000 10%,#000 90%,transparent);
 }
-.cake-inlay img.lit { opacity: .98; }
-@media (prefers-reduced-motion: no-preference) {
-  .ending[data-ready] .cake-light::before,
-  .ending[data-ready] .cake-light::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background: radial-gradient(circle,#ffefc9 0 1px,transparent 2px) 0 0 / 29% 31%;
-    mask-image: radial-gradient(ellipse,#000 20%,transparent 73%);
-    animation: drift 4.7s linear infinite;
-  }
-  .ending[data-ready] .cake-light::after {
-    background-size: 21% 39%;
-    animation-duration: 6.1s;
-    animation-delay: -3s;
-  }
-  @keyframes drift {
-    from { transform: translateY(15%); opacity: 0; }
-    40%,65% { opacity: 1; }
-    to { transform: translateY(-19%); opacity: 0; }
-  }
+.cake-inlay img.portrait {
+  width: 76%; left: 12%;
+  mask-image: radial-gradient(ellipse 51% 60%,#000 64%,transparent 100%);
 }
+.cake-inlay img.lit { opacity: .91; transform: scale(1); }
+.cake-inlay::after {
+  content: ""; position: absolute; inset: 0;
+  background: radial-gradient(ellipse 55% 65%, transparent 52%,#ffc46745 82%,transparent);
+  mix-blend-mode: screen;
+  opacity: 0; transition: opacity .55s;
+}
+.cake-inlay:has(.lit)::after { opacity: 1; }
 
 @media (max-width: 640px) and (orientation: portrait) {
   body { padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right)); }
@@ -194,12 +187,13 @@ button:disabled { cursor: default; }
   .action-row .action { font-size: .875rem; padding: 8px clamp(8px, 3vw, 16px); }
   .celebration:has(#ending[data-ready]) .screen { max-width: 410px; }
   .screen:has(#ending[data-ready] #ending-image:not([hidden])) { aspect-ratio: 1.22; }
+  .ending[data-ready] .cake-loop,
   .ending[data-ready] #ending-image:not([hidden]) {
     width: 242%; height: auto; max-width: none;
     left: -49.5%; top: auto; bottom: -6%;
   }
   .ending[data-ready]:has(#ending-image:not([hidden])) .cake-inlay {
-    left: 24.55%; top: 58.2%; width: 57.35%; height: 28.62%;
+    left: 24.31%; top: 33.2%; width: 57.6%; height: 53.63%;
   }
   .ending[data-ready] .cake-light { left: 13%; top: 4%; width: 72%; height: 95%; }
   #finale-actions { max-width: 410px; margin-top: 20px; }

@@ -50,6 +50,8 @@ async function useGesture(action) {
   try { await img.decode(); } catch { return; }
   if (ticket !== generation) return;
   clearPhoto();
+  if (img.naturalWidth < img.naturalHeight) img.classList.add("portrait");
+  img.draggable = false;
   inlay.append(img);
   img.getBoundingClientRect();
   img.classList.add("lit");

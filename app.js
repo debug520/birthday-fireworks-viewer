@@ -224,6 +224,59 @@
     }
   }
 
+  // Keep one decoded frame visible until the next clip is actually playing.
+  const loops = [...ending.querySelectorAll(".cake-loop")];
+  const loopStart = 22.96;
+  const blendStart = 29.48;
+  let active = 0, loopFrame;
+
+  function prepareLoop() {
+    for (const v of loops) {
+      if (v.dataset.source === film.currentSrc) continue;
+      v.dataset.source = film.currentSrc;
+      v.muted = true;
+      v.src = film.currentSrc + "#t=" + loopStart;
+      v.preload = "auto";
+      v.onloadedmetadata = () => { v.currentTime = loopStart; };
+    }
+  }
+  function runLoop() {
+    if (!finishing || document.hidden) return;
+    const v = loops[active], next = loops[1-active];
+    const play = clip => {
+      if (clip.paused && clip.readyState >= 2 && !clip.seeking)
+        clip.play().catch(() => {});
+    };
+    if (v.currentTime < 30.42) play(v);
+    else if (!v.paused) v.pause();
+    if (v.currentTime >= loopStart && !v.seeking && v.readyState >= 2) {
+      v.style.opacity = "1";
+      if (v.currentTime >= blendStart) {
+        next.style.zIndex = "1";
+        play(next);
+        if (!next.seeking && next.readyState >= 2 && next.currentTime >= loopStart) {
+          const mix = Math.min(1, (next.currentTime - loopStart) / .86);
+          next.style.opacity = String(mix * mix * (3 - 2 * mix));
+          if (mix >= 1) {
+            v.pause();
+            v.style.opacity = "0";
+            v.currentTime = loopStart;
+            next.style.zIndex = "";
+            active = 1-active;
+          }
+        }
+      }
+    }
+    loopFrame = requestAnimationFrame(runLoop);
+  }
+  function stopLoop() {
+    cancelAnimationFrame(loopFrame);
+    for (const v of loops) v.pause();
+  }
+  ending.addEventListener("pointerdown", () => {
+    if (finishing && loops[active].paused && loops[active].currentTime < 30.42) loops[active].play().catch(() => {});
+  });
+
   function finishEnding() {
     if (finishing) return;
     finishing = true;
@@ -245,6 +298,8 @@
     start.hidden = true;
     status.textContent = "";
     ending.dataset.ready = "true";
+    prepareLoop();
+    runLoop();
     ending.dispatchEvent(new Event("birthday:ending"));
   }
 
@@ -267,6 +322,13 @@
   resume.addEventListener("click", begin);
   replay.addEventListener("click", () => {
     if (!finishing) return;
+    stopLoop();
+    for (const v of loops) {
+      v.style.opacity = "0";
+      v.style.zIndex = "";
+      if (v.readyState) v.currentTime = loopStart;
+    }
+    active = 0;
     finishing = false;
     delete ending.dataset.ready;
     ending.dispatchEvent(new Event("birthday:replay"));
@@ -290,6 +352,7 @@
   film.addEventListener("stalled", scheduleFallback);
   film.addEventListener("error", () => { if (attempt && film.error) recover(attempt); });
   film.addEventListener("timeupdate", () => {
+    if (!finishing && film.currentTime > 23 && film.currentSrc) prepareLoop();
     if (film.seeking || film.currentTime < endingTime || finishing) return;
     holdEnding();
     if (ending.hidden || endingTimer !== undefined) return;
@@ -298,6 +361,11 @@
   });
   film.addEventListener("ended", finishEnding);
   document.addEventListener("visibilitychange", () => {
+    if (finishing) {
+      stopLoop();
+      if (!document.hidden) runLoop();
+      return;
+    }
     if (document.hidden) cancelFallback();
     else if (film.paused) offerResume();
     else if (!cover.hidden || !heldFrame.hidden || film.readyState < HTMLMediaElement.HAVE_FUTURE_DATA) scheduleFallback();
