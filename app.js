@@ -9,7 +9,7 @@
   const replay = document.querySelector("#replay");
   const status = document.querySelector("#status");
   const ending = document.querySelector("#ending");
-  const endingImage = document.querySelector("#ending-image");
+
   const connection = navigator.connection;
   const network = connection?.effectiveType ?? "";
   const delayPreload = connection?.saveData || /2g$/.test(network);
@@ -17,11 +17,11 @@
   let attempt;
   let fallbackTimer;
   let frameRequest;
-  let endingTimer;
+  let enteringLoop = false;
   let finishing = false;
   const hasVideoFrameCallback = typeof film.requestVideoFrameCallback === "function";
   // Both video versions start showing dark frames at about 30.83 seconds.
-  const endingTime = 30.52;
+  const endingTime = 30.32;
 
   // Draw the decorative sky once at display size. Video playback needs no animation loop.
   function paintSky() {
@@ -207,23 +207,6 @@
     }
   }
 
-  function showEndingImage() {
-    if (!endingImage.complete || !endingImage.naturalWidth) return false;
-    endingImage.hidden = false;
-    ending.hidden = false;
-    heldFrame.hidden = true;
-    cover.hidden = true;
-    return true;
-  }
-
-  function holdEnding() {
-    if (!ending.hidden || showEndingImage()) return;
-    if (film.currentTime <= 30.8 && captureFrame()) {
-      endingImage.hidden = true;
-      ending.hidden = false;
-    }
-  }
-
   // Keep one decoded frame visible until the next clip is actually playing.
   const loops = [...ending.querySelectorAll(".cake-loop")];
   const loopStart = 22.96;
@@ -250,6 +233,15 @@
     if (v.currentTime < 30.42) play(v);
     else if (!v.paused) v.pause();
     if (v.currentTime >= loopStart && !v.seeking && v.readyState >= 2) {
+      if (enteringLoop) {
+        const progress = Math.min(1, Math.max(0, (v.currentTime - loopStart) / .86));
+        ending.style.opacity = String(progress * progress * (3 - 2 * progress));
+        if (progress >= 1) {
+          enteringLoop = false;
+          film.hidden = true;
+          ending.style.removeProperty("opacity");
+        }
+      }
       v.style.opacity = "1";
       if (v.currentTime >= blendStart) {
         next.style.zIndex = "1";
@@ -280,32 +272,27 @@
   function finishEnding() {
     if (finishing) return;
     finishing = true;
-    window.clearTimeout(endingTimer);
-    endingTimer = undefined;
     cancelFallback();
     cancelFrame();
     attempt = undefined;
     if (!film.paused) film.pause();
-    holdEnding();
-    if (ending.hidden) {
-      // Keep a usable background even if the still and the last cake frame were missed.
-      endingImage.hidden = true;
-      ending.hidden = false;
-      cover.hidden = !heldFrame.hidden;
-    }
-    film.hidden = true;
+    // Keep the original cake under the loop until the incoming frames are visible.
+    enteringLoop = !film.ended && film.currentTime < 30.8 && film.readyState >= 2;
+    ending.style.opacity = enteringLoop ? "0" : "1";
+    ending.dataset.ready = "true";
+    ending.hidden = false;
+    cover.hidden = true;
+    heldFrame.hidden = true;
+    film.hidden = !enteringLoop;
     resume.hidden = true;
     start.hidden = true;
     status.textContent = "";
-    ending.dataset.ready = "true";
     prepareLoop();
     runLoop();
     ending.dispatchEvent(new Event("birthday:ending"));
   }
 
-  endingImage.addEventListener("load", () => {
-    if (!ending.hidden) showEndingImage();
-  });
+
 
   function begin() {
     if (attempt && !film.paused) return;
@@ -354,10 +341,7 @@
   film.addEventListener("timeupdate", () => {
     if (!finishing && film.currentTime > 23 && film.currentSrc) prepareLoop();
     if (film.seeking || film.currentTime < endingTime || finishing) return;
-    holdEnding();
-    if (ending.hidden || endingTimer !== undefined) return;
-    // Some browsers suspend the video when the ending image covers it.
-    endingTimer = window.setTimeout(finishEnding, 1000);
+    finishEnding();
   });
   film.addEventListener("ended", finishEnding);
   document.addEventListener("visibilitychange", () => {
@@ -371,7 +355,28 @@
     else if (!cover.hidden || !heldFrame.hidden || film.readyState < HTMLMediaElement.HAVE_FUTURE_DATA) scheduleFallback();
   });
 
-  paintSky();
-  window.addEventListener("resize", paintSky);
+  const screenBox = film.parentElement;
+  const portrait = matchMedia("(max-width:640px) and (orientation:portrait)");
+  const skyCopy = document.createElement("canvas");
+  skyCopy.className = "sky-copy";
+  skyCopy.setAttribute("aria-hidden","true");
+  function paintBackdrop() {
+    paintSky();
+    if (!portrait.matches) return;
+    const sky = document.querySelector("#sparks");
+    skyCopy.width = sky.width;
+    skyCopy.height = sky.height;
+    skyCopy.getContext("2d").drawImage(sky,0,0);
+    screenBox.prepend(skyCopy);
+  }
+  film.addEventListener("timeupdate", () => {
+    screenBox.toggleAttribute("data-cake", film.currentTime >= 10.65);
+    screenBox.toggleAttribute('data-shift', film.currentTime >= 19.35);
+  });
+  replay.addEventListener("click", () => {screenBox.removeAttribute("data-cake");screenBox.removeAttribute("data-shift");});
+  paintBackdrop();
+  window.addEventListener("resize", paintBackdrop);
   if (!delayPreload) loadVideo();
 })();
+
+

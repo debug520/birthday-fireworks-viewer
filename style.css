@@ -182,28 +182,32 @@ button:disabled { cursor: default; }
 .cake-inlay:has(.lit)::after { opacity: 1; }
 
 @media (max-width: 640px) and (orientation: portrait) {
-  body { padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right)); }
-  .action-row { gap: 8px; }
-  .action-row .action { font-size: .875rem; padding: 8px clamp(8px, 3vw, 16px); }
-  .celebration:has(#ending[data-ready]) .screen { max-width: 410px; }
-  .screen:has(#ending[data-ready] #ending-image:not([hidden])) { aspect-ratio: 1.22; }
-  .ending[data-ready] .cake-loop,
-  .ending[data-ready] #ending-image:not([hidden]) {
-    width: 242%; height: auto; max-width: none;
-    left: -49.5%; top: auto; bottom: -6%;
+  body { padding-inline: 0; background: radial-gradient(ellipse at 50% 36%,#402621,#1c1018 49%,#100a10 85%); }
+  .invitation { padding-inline: 16px; }
+  .screen { border-radius: 0; box-shadow: none; background: transparent; }
+  .celebration:has(#ending[data-ready]) .screen {
+    width: min(100%, 51svh, calc((100svh - 245px) * .86)); max-width: none; aspect-ratio: .86;
+    mask-image: linear-gradient(transparent, black 12%, black 89%, transparent);
   }
-  .ending[data-ready]:has(#ending-image:not([hidden])) .cake-inlay {
-    left: 24.31%; top: 33.2%; width: 57.6%; height: 53.63%;
+  .ending[data-ready] {
+    width: 310%; height: auto; aspect-ratio: 17/8;
+    left: -81.44%; top: auto; bottom: -7%;
   }
-  .ending[data-ready] .cake-light { left: 13%; top: 4%; width: 72%; height: 95%; }
-  #finale-actions { max-width: 410px; margin-top: 20px; }
+  #finale-actions { margin: clamp(4px,1.4svh,16px) auto 0; }
   .birthday-note {
-    display: block; margin: 0 auto 22px; width: fit-content;
-    text-align: left; font-family: Georgia, "Songti SC", SimSun, serif;
+    display: block; margin: 0 auto clamp(14px,3svh,32px); width: fit-content;
+    text-align: left; font: clamp(15px,min(4.9vw,2.42svh),22px)/1.9 Georgia,"Songti SC",SimSun,serif;
+    letter-spacing: .035em; color: #f6e5d4;
   }
-  .birthday-note p { margin: 0; line-height: 1.9; }
-  .birthday-note .salutation { margin-bottom: 7px; color: var(--gold); font-size: 1.15rem; }
-  .birthday-note .signature { text-align: right; color: var(--muted); font-size: .85rem; margin-top: 4px; }
+  .birthday-note p { margin: 0; }
+  .birthday-note .salutation { margin-bottom: .38em; color: var(--gold); font-size: 1.24em; }
+  .birthday-note .signature { text-align: right; color: #dbc0aa; font-size: .89em; margin-top: .32em; }
+  #replay {
+    font-size: 16px; font-weight: 400; letter-spacing: .12em;
+    padding: 10px 30px; min-height: 46px; color: #f6d8ac;
+    background: linear-gradient(115deg,#54332966,#2e1d2266);
+    border-color: #e6b17870; box-shadow: 0 0 24px #e6985012;
+  }
 }
 @media (max-height: 460px) and (orientation: landscape) {
   .greeting { width: min(68svh, 94vw); }
@@ -225,3 +229,56 @@ button:disabled { cursor: default; }
     to { opacity: .42; }
   }
 }
+
+@media (max-width:640px) and (orientation:portrait) and (max-height:740px) {
+  body {padding-block: max(5px,env(safe-area-inset-top)) max(6px,env(safe-area-inset-bottom));}
+  .birthday-note {line-height:1.65; margin-bottom:12px;}
+  #finale-actions {margin-top:3px;}
+  #replay {min-height:44px; padding-block:7px;}
+}
+@media (max-width:640px) and (orientation:portrait) {
+  .invitation {padding:0; overflow:clip;}
+  .greeting {width:100%;padding: 4svh 0;}
+  .lettering {aspect-ratio:2.15;mix-blend-mode:screen;}
+  .lettering img {
+    width:214%;left:-57%;top:-16%;
+    mask-image:linear-gradient(to right,transparent 24%,#000 30% 70%,transparent 76%);
+  }
+  .greeting h1 {font-size:min(12vw,6.5svh);margin:2.5svh 0 0;text-shadow:0 0 24px #ffba7760;}
+  .greeting p {font-size:min(5vw,2.7svh);margin:2.2svh 0 8svh;}
+  .start {width:min(68vw,320px);min-height:clamp(52px,7svh,66px);font-size:18px;}
+  .celebration:not(:has(#ending[data-ready])) .screen:not([data-cake]) {
+    width:100%;aspect-ratio:auto;height: min(94svh,190vw);overflow:hidden;
+  }
+  .screen #film,.screen #held-frame {
+    width:196%;height:auto;left:-53%;top:50%;transform:translateY(-50%);
+    mask-image:linear-gradient(transparent,#000 8% 92%,transparent);
+    transition:width 1.6s ease-in-out,left 1.6s ease-in-out;
+  }
+  .screen[data-cake] #film,.screen[data-cake] #held-frame {width:264%;left:-82%;}
+  .screen[data-shift] #film,.screen[data-shift] #held-frame {width:310%;left:-81.44%;transition-duration:1.45s;}
+  body:has(.invitation[hidden]):not(:has(#ending[data-ready])) {
+    background:radial-gradient(ellipse at 50% 50%,#281b37 0%,#130c1b 56%,#0c0810);
+  }
+  .screen .sky-copy {height:100%;width:100%;object-fit:cover;opacity:.65;z-index:-1;}
+  .screen:has(#ending:not([hidden])) .sky-copy {display:none;}
+}
+.sky-copy {display:none!important;}
+@media (max-width:640px) and (orientation:portrait) {
+  .screen:has(#ending[hidden]) .sky-copy {display:block!important;}
+}
+
+@media (max-width:640px) and (orientation:portrait) {
+  .celebration:has(.screen[data-cake]) .screen {
+    width:min(100%,51svh,calc((100svh - 245px)*.86));
+    height:auto;aspect-ratio:.86;
+    mask-image:linear-gradient(transparent,black 12% 89%,transparent);
+  }
+  .screen[data-cake] :is(#film,#held-frame) {
+    top:auto;bottom:-7%;transform:none;mask-image:none;
+  }
+  .screen[data-cake] ~ #finale-actions[hidden] {display:block!important;}
+  .screen[data-cake] ~ #finale-actions[hidden] .action-row {visibility:hidden;}
+  .screen[data-cake] .sky-copy {visibility:hidden;}
+}
+
